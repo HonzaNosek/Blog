@@ -1,5 +1,39 @@
 # Blog
 
+## Database and author accounts
+
+The app uses Neon Postgres through the server-only `DATABASE_URL` variable.
+Set `SESSION_SECRET` in Vercel to a random value of at least 32 bytes. Neither
+variable belongs in source control; `.env.local` is ignored.
+
+Add `SESSION_SECRET` in Vercel under **Settings → Environment Variables**. You
+can generate a value with
+`node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+
+For local development, link the project and pull its environment variables:
+
+```bash
+npx vercel link
+npx vercel env pull .env.local
+```
+
+Then create the schema and the two private author accounts:
+
+```bash
+npm run db:setup
+npm run db:create-user
+npm run db:create-user
+```
+
+The account script asks for a slot (1 or 2), display name, email, and password.
+Passwords are hidden while typing, hashed with bcrypt, and public registration
+is not available. Run the schema command once; create each author in a different
+slot.
+
+Visitors can read articles without signing in. Only the two author accounts can
+create, edit, or delete them. Articles are plain text and each one has a unique
+URL slug generated from its title.
+
 A modern, production-ready template for building full-stack React applications using React Router.
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)

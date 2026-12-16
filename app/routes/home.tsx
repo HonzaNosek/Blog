@@ -1,4 +1,15 @@
+import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/home";
+import { getEditor } from "../auth.server";
+import { listPosts } from "../db.server";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const [posts, editor] = await Promise.all([
+    listPosts(),
+    getEditor(request),
+  ]);
+  return { posts, isEditor: Boolean(editor) };
+}
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -11,24 +22,27 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+  const { posts, isEditor } = useLoaderData<typeof loader>();
+
   return (
     <main className="site-shell">
       <header className="site-header">
-        <a aria-label="Mezi řádky, úvodní stránka" className="brand" href="#">
+        <Link aria-label="Mezi řádky, úvodní stránka" className="brand" to="/">
           <span aria-hidden="true" className="brand-mark">
             m.
           </span>
           <span>mezi řádky</span>
-        </a>
+        </Link>
 
         <nav aria-label="Hlavní navigace" className="main-nav">
           <a href="#clanky">Články</a>
           <a href="#o-blogu">O blogu</a>
         </nav>
 
-        <a className="header-link" href="#autori">
-          Pro autory <span aria-hidden="true">↗</span>
-        </a>
+        <Link className="header-link" to={isEditor ? "/sprava" : "/prihlaseni"}>
+          {isEditor ? "Správa článků" : "Pro autory"}{" "}
+          <span aria-hidden="true">↗</span>
+        </Link>
       </header>
 
       <section aria-labelledby="hero-title" className="hero">
@@ -106,22 +120,47 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="empty-state">
-          <div aria-hidden="true" className="empty-icon">
-            <span />
-            <span />
-            <span />
+        {posts.length > 0 ? (
+          <div className="article-grid">
+            {posts.map((post) => (
+              <article className="article-card" key={post.id}>
+                <p className="article-card-meta">
+                  {new Intl.DateTimeFormat("cs-CZ", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }).format(new Date(post.createdAt))}
+                  <span aria-hidden="true">✳</span>
+                  {post.authorName}
+                </p>
+                <h3>
+                  <Link to={`/clanky/${post.slug}`}>{post.title}</Link>
+                </h3>
+                <p className="article-card-excerpt">{post.excerpt}</p>
+                <Link className="text-link" to={`/clanky/${post.slug}`}>
+                  Přečíst článek <span aria-hidden="true">→</span>
+                </Link>
+              </article>
+            ))}
           </div>
-          <p className="empty-eyebrow">TADY TO BRZY ZAČNE</p>
-          <h3>První příběh už se chystá.</h3>
-          <p className="empty-copy">
-            Jakmile bude článek připravený, najdeš ho právě tady.
-            <br className="desktop-break" /> Zatím se můžeš rozhlédnout po našem malém koutku.
-          </p>
-          <a className="text-link" href="#o-blogu">
-            Více o blogu <span aria-hidden="true">→</span>
-          </a>
-        </div>
+        ) : (
+          <div className="empty-state">
+            <div aria-hidden="true" className="empty-icon">
+              <span />
+              <span />
+              <span />
+            </div>
+            <p className="empty-eyebrow">TADY TO BRZY ZAČNE</p>
+            <h3>První příběh už se chystá.</h3>
+            <p className="empty-copy">
+              Jakmile bude článek připravený, najdeš ho právě tady.
+              <br className="desktop-break" /> Zatím se můžeš rozhlédnout po našem malém koutku.
+            </p>
+            <a className="text-link" href="#o-blogu">
+              Více o blogu <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="about-title" className="about" id="o-blogu">
@@ -141,9 +180,9 @@ export default function Home() {
               <span aria-hidden="true" className="access-icon">✳</span>
               <span>
                 <strong>Autorský přístup</strong>
-                <small>Vyhrazeno pro dva přihlášené uživatele</small>
+                <small>Vyhrazeno pro dva přihlášené autory</small>
               </span>
-              <span className="access-status">PŘIPRAVUJEME</span>
+              <span className="access-status">SOUKROMÝ PŘÍSTUP</span>
             </div>
           </div>
           <div aria-hidden="true" className="about-decoration">
@@ -155,10 +194,10 @@ export default function Home() {
       </section>
 
       <footer className="site-footer">
-        <a aria-label="Mezi řádky, úvodní stránka" className="brand footer-brand" href="#">
+        <Link aria-label="Mezi řádky, úvodní stránka" className="brand footer-brand" to="/">
           <span aria-hidden="true" className="brand-mark">m.</span>
           <span>mezi řádky</span>
-        </a>
+        </Link>
         <p>Malý prostor pro příběhy, které stojí za to sdílet.</p>
         <span className="footer-copy">© 2026 Mezi řádky</span>
       </footer>
